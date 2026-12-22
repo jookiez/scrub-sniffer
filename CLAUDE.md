@@ -38,13 +38,17 @@ next season's zone weeks early and accepts test logs into it, but rankings stay
 empty until the season actually opens. M+ and raid resolve independently, so a
 raid tier that opens a week after the M+ season flips on its own schedule.
 
-Two traps the filtering handles (both real, verified 2026-08-15):
+Traps the filtering handles (all real, seen 2026-08-15 and 2026-12-22):
 - **PTR twins share the live zone's name.** Zone 54 "The Venomous Abyss" is PTR,
   zone 53 "The Venomous Abyss" is live — the only difference is the *partition*
   ("PTR" vs "12.1"). PTR testers do get ranked, so a zone whose partitions are
   all test partitions is rejected. Name filtering alone would grade beta parses.
 - Non-content zones with plausible encounter counts, e.g. zone 52 "Dummy Dome"
   (5 target-dummy encounters), "Complete Raids" rollups, Delves, Mage Tower.
+- Raid-sized zones that aren't raids and have innocent names: Arena (58) and
+  Calibration Chamber (65). A raid must list both heroic (4) and mythic (5) in
+  `difficulties`. Without that they used up the probe limit, and the site graded
+  everyone on Manaforge Omega, last expansion's raid, until 2026-12-22.
 
 Resolution order: `MPLUS_ZONE_ID` / `RAID_ZONE_ID` env vars → auto-detection
 (cached 6h per warm instance) → `FALLBACK` in zones.js.
@@ -59,7 +63,7 @@ they came from env, detection, or fallback.
 
 Zone IDs for reference (`worldData { expansions { zones { id name } } }`):
 TWW S1=39, S2=43, S3=45 · Midnight S1=47, S2=55 · Raids: Manaforge Omega=44,
-VS/DR/MQD=46, The Venomous Abyss=53.
+VS/DR/MQD=46, The Venomous Abyss=53, The Worldcore=59 (unreleased as of 2026-12-22).
 
 ## Role detection and grading
 

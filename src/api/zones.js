@@ -25,13 +25,13 @@
 import { gql } from './wcl-client.js';
 
 // Last known-good live zones. Only used if detection fails outright.
-// Midnight S1 = 47, Midnight raid VS / DR / MQD = 46.
-// (Next up, for reference: Midnight S2 = 55, The Venomous Abyss = 53.)
+// Midnight S2 = 55, The Venomous Abyss = 53.
+// (Next up, for reference: Midnight S3 = 63, The Worldcore = 59.)
 const FALLBACK = {
-  mplusZone:  47,
-  mplusLabel: 'Mythic+ Season 1',
-  raidZone:   46,
-  raidLabel:  'VS / DR / MQD',
+  mplusZone:  55,
+  mplusLabel: 'Mythic+ Season 2',
+  raidZone:   53,
+  raidLabel:  'The Venomous Abyss',
   source:     'fallback',
 };
 
@@ -57,6 +57,10 @@ const MIN_RAID_ENCOUNTERS  = 6;
 // Probe raids on heroic: it opens with the tier, while mythic is usually gated
 // a week later and would keep a live raid looking empty.
 const HEROIC_DIFFICULTY = 4;
+const MYTHIC_DIFFICULTY = 5;
+
+// How many candidates to probe per content type before giving up.
+const MAX_CANDIDATES = 6;
 
 let _cached   = null;
 let _cachedAt = 0;
@@ -78,11 +82,22 @@ function isTestZone(zone) {
   return partitions.every(p => TEST_PARTITION.test(p.compactName ?? p.name ?? ''));
 }
 
+// Only real raids have both heroic and mythic. This drops the raid-sized zones
+// that aren't raids: Arena (58, "difficulties" are brackets) and Calibration
+// Chamber (65, normal only). In December 2026 those two plus the unreleased
+// Worldcore (59) used up every probe, so the live raid was never reached and
+// everyone was graded on Manaforge Omega from the previous expansion.
+function hasRaidDifficulties(zone) {
+  const ids = (zone.difficulties ?? []).map(d => d.id);
+  return ids.includes(HEROIC_DIFFICULTY) && ids.includes(MYTHIC_DIFFICULTY);
+}
+
 function isCandidate(zone, { mplus }) {
   const name = zone.name ?? '';
   if (NOT_LIVE_CONTENT.test(name)) return false;
   if (isTestZone(zone)) return false;
   if (isMythicPlus(zone) !== mplus) return false;
+  if (!mplus && !hasRaidDifficulties(zone)) return false;
   const min = mplus ? MIN_MPLUS_ENCOUNTERS : MIN_RAID_ENCOUNTERS;
   return (zone.encounters?.length ?? 0) >= min;
 }
@@ -118,7 +133,7 @@ export function candidatesFor(zones, { mplus }) {
   return zones
     .filter(z => isCandidate(z, { mplus }))
     .sort((a, b) => b.id - a.id)
-    .slice(0, 3);
+    .slice(0, MAX_CANDIDATES);
 }
 
 // Walk candidates newest-first and take the first one with rankings in it.
@@ -135,7 +150,7 @@ async function detectZones() {
       worldData {
         expansions {
           id
-          zones { id name partitions { name compactName } encounters { id } }
+          zones { id name difficulties { id } partitions { name compactName } encounters { id } }
         }
       }
     }
